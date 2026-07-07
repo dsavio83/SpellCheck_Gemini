@@ -1,5 +1,5 @@
 
-export type CorrectionType = 'SPELLING' | 'GRAMMAR' | 'WATCH';
+export type CorrectionType = 'SPELLING' | 'GRAMMAR' | 'WATCH' | 'CONTEXT' | 'CLARITY' | 'IMPROVEMENT';
 
 export interface CorrectionSuggestion {
   id: string;

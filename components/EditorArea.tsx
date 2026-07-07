@@ -219,21 +219,104 @@ const EditorArea = forwardRef(({
   const renderHighlightedContent = () => {
     const selectedSugg = suggestions.find(s => s.id === selectedSuggestionId);
     const selectedWord = selectedSugg?.original;
-    const highlightWords: { text: string; type: 'WATCH' | 'SELECTED' }[] = [];
-    if (selectedWord) highlightWords.push({ text: selectedWord, type: 'SELECTED' });
-    watchList.forEach(w => { if (w.trim()) highlightWords.push({ text: w, type: 'WATCH' }); });
+
+    const highlightWords: { text: string; type: string }[] = [];
+
+    // 1. Add selected suggestion
+    if (selectedWord) {
+      highlightWords.push({ text: selectedWord, type: 'SELECTED' });
+    }
+
+    // 2. Add other suggestions
+    suggestions.forEach(s => {
+      if (s.original.trim() && s.id !== selectedSuggestionId) {
+        // Only push if it doesn't match the selected word (to prevent duplicate highlight conflicts)
+        if (s.original.toLowerCase() !== selectedWord?.toLowerCase()) {
+          highlightWords.push({ text: s.original, type: s.type });
+        }
+      }
+    });
+
+    // 3. Add watchlist items
+    watchList.forEach(w => {
+      if (w.trim() && w.toLowerCase() !== selectedWord?.toLowerCase()) {
+        highlightWords.push({ text: w, type: 'WATCH' });
+      }
+    });
+
     if (highlightWords.length === 0) return content;
+
+    // Sort by length descending so that longer phrases are matched first in the regex
     const sortedWords = [...highlightWords].sort((a, b) => b.text.length - a.text.length);
+    
+    // Escape regex special characters
     const escapedWords = sortedWords.map(w => w.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    const regex = new RegExp(`(${escapedWords.join('|')})`, 'gi');
+    
+    // Filter out duplicates in escapedWords to keep regex clean
+    const uniqueEscapedWords = Array.from(new Set(escapedWords));
+    if (uniqueEscapedWords.length === 0) return content;
+
+    const regex = new RegExp(`(${uniqueEscapedWords.join('|')})`, 'gi');
     const parts = content.split(regex);
+
     return parts.map((part, i) => {
+      // Find the match in our sorted list (matching case-insensitively)
       const match = sortedWords.find(w => w.text.toLowerCase() === part.toLowerCase());
       if (match) {
         if (match.type === 'SELECTED') {
-          return <mark key={i} className="bg-purple-500/30 text-transparent border-b-2 border-purple-500 transition-all duration-300">{part}</mark>;
+          return (
+            <mark 
+              key={i} 
+              className="bg-purple-500/40 text-transparent border-b-2 border-purple-500 transition-all duration-300 rounded-sm"
+            >
+              {part}
+            </mark>
+          );
         }
-        return <mark key={i} className="bg-red-500/20 text-transparent border-b-2 border-red-500" style={{ backgroundColor: isDarkMode ? 'rgba(239, 68, 68, 0.3)' : 'rgba(239, 68, 68, 0.15)' }}>{part}</mark>;
+
+        // Map other types to their styles
+        let styleClass = '';
+        let customBg = '';
+
+        switch (match.type) {
+          case 'SPELLING':
+            styleClass = 'border-b-2 border-dashed border-rose-500';
+            customBg = isDarkMode ? 'rgba(244, 63, 94, 0.25)' : 'rgba(244, 63, 94, 0.12)';
+            break;
+          case 'GRAMMAR':
+            styleClass = 'border-b-2 border-dashed border-emerald-500';
+            customBg = isDarkMode ? 'rgba(16, 185, 129, 0.25)' : 'rgba(16, 185, 129, 0.12)';
+            break;
+          case 'CONTEXT':
+            styleClass = 'border-b-2 border-dashed border-amber-500';
+            customBg = isDarkMode ? 'rgba(245, 158, 11, 0.25)' : 'rgba(245, 158, 11, 0.12)';
+            break;
+          case 'CLARITY':
+            styleClass = 'border-b-2 border-dashed border-blue-500';
+            customBg = isDarkMode ? 'rgba(59, 130, 246, 0.25)' : 'rgba(59, 130, 246, 0.12)';
+            break;
+          case 'IMPROVEMENT':
+            styleClass = 'border-b-2 border-dashed border-purple-400';
+            customBg = isDarkMode ? 'rgba(192, 132, 252, 0.25)' : 'rgba(192, 132, 252, 0.12)';
+            break;
+          case 'WATCH':
+            styleClass = 'border-b-2 border-dashed border-cyan-500';
+            customBg = isDarkMode ? 'rgba(6, 182, 212, 0.25)' : 'rgba(6, 182, 212, 0.12)';
+            break;
+          default:
+            styleClass = 'border-b-2 border-dashed border-rose-400';
+            customBg = 'rgba(244, 63, 94, 0.1)';
+        }
+
+        return (
+          <mark 
+            key={i} 
+            className={`text-transparent ${styleClass} transition-all duration-300 rounded-sm`}
+            style={{ backgroundColor: customBg }}
+          >
+            {part}
+          </mark>
+        );
       }
       return <span key={i} className="text-transparent">{part}</span>;
     });

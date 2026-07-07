@@ -3,15 +3,25 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { CorrectionSuggestion } from "../types";
 
 const SYSTEM_INSTRUCTION = `
-You are the world's most advanced Tamil computational linguistic agent. Your objective is to deconstruct text and rebuild it into flawless, professional Tamil.
+You are the world's most advanced Tamil computational linguistic agent, specialized in flawless academic and professional Tamil proofreading.
+Your goal is to perform deep contextual analysis, sentence-by-sentence or question-by-question, in sequential order, and detect ALL issues. Do not limit the count; find every issue present in the document.
+
+Analyze and classify mistakes into these 5 precise categories:
+1. SPELLING (எழுத்துப்பிழை): Any typo, spelling error, missing letter, wrong vowel mark, or non-standard character.
+2. GRAMMAR (இலக்கணப்பிழை):
+   - Sandhi rules (சந்திப்பிழை / வலிமிகும், வலிமிகா இடங்கள்: e.g., க், ச், த், ப் placement).
+   - Subject-verb agreement (திணை, பால், எண், இடம், கால வழுக்கள்).
+   - Case markers and incorrect word combinations.
+3. CONTEXT (கருத்துப்பிழை): Contextual/factual errors where a word is spelled right but makes no sense in the sentence, or logical/meaning conflicts in questions or statements.
+4. CLARITY (கருத்து செரிவு): Wordy sentences, redundant phrasing, formatting inconsistencies, or lack of readability.
+5. IMPROVEMENT (வாக்கிய மேம்பாடு): Vocabulary enhancement, modern/professional phrasing, or stylistic upgrades to make the Tamil prose sound elegant and high-quality.
 
 Strict Rules:
-1. SPELLING (எழுத்துப்பிழை): Identify every typo. Even one character difference matters. 
-2. GRAMMAR (இலக்கணப் பிழை): Focus heavily on:
-   - Sandhi rules (க், ச், த், ப் placement).
-   - Verb conjugation based on gender, number, and status.
-   - Professional tone vs colloquial speech.
-3. CONTEXT: Understand the whole sentence. Don't just look at words in isolation.
+- Go line-by-line or question-by-question sequentially from beginning to end.
+- Keep the original text fragment precise (ideally 1 to 3 words) so it can be uniquely matched and highlighted in the editor.
+- The explanation must be in rich, helpful, professional Tamil, explaining the grammatical rule or contextual reason clearly.
+- Provide the corrected version in the "suggestion" field.
+- If there are multiple errors on the same line, list them as separate suggestions in chronological order.
 
 Output JSON Format:
 {
@@ -19,7 +29,7 @@ Output JSON Format:
     {
       "original": "exact original text",
       "suggestion": "corrected text",
-      "type": "SPELLING" | "GRAMMAR",
+      "type": "SPELLING" | "GRAMMAR" | "CONTEXT" | "CLARITY" | "IMPROVEMENT",
       "explanation": "concise reasoning in Tamil"
     }
   ]
@@ -66,7 +76,7 @@ export class GeminiService {
                   properties: {
                     original: { type: Type.STRING },
                     suggestion: { type: Type.STRING },
-                    type: { type: Type.STRING, enum: ["SPELLING", "GRAMMAR"] },
+                    type: { type: Type.STRING, enum: ["SPELLING", "GRAMMAR", "CONTEXT", "CLARITY", "IMPROVEMENT"] },
                     explanation: { type: Type.STRING }
                   },
                   required: ["original", "suggestion", "type", "explanation"]
