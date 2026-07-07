@@ -108,6 +108,12 @@ const App: React.FC = () => {
       setSuggestions([]);
       return;
     }
+
+    if (!gemini.hasApiKey()) {
+      setShowKeyDialog(true);
+      return;
+    }
+
     setIsChecking(true);
     if (window.innerWidth < 1280) setIsSuggestionsOpen(true);
     
@@ -139,7 +145,13 @@ const App: React.FC = () => {
       setSuggestions([...filteredResults, ...watchResults]);
       setUsageCount(prev => prev + 1);
     } catch (e: any) {
-        if (e.message?.includes('quota')) setShowKeyDialog(true);
+        console.error("Gemini Error:", e);
+        const errMsg = e.message || '';
+        if (errMsg.includes('quota') || errMsg.includes('API key') || errMsg.includes('key') || errMsg.includes('invalid') || errMsg.includes('missing')) {
+          setShowKeyDialog(true);
+        } else {
+          alert(`Analysis Error: ${errMsg || 'An error occurred. Please check your API Key.'}`);
+        }
     } finally {
         setIsChecking(false);
     }
@@ -147,6 +159,12 @@ const App: React.FC = () => {
 
   const handleTranslate = useCallback(async (text: string, targetLang: string) => {
     if (usageCount >= MAX_DAILY_USAGE) return;
+
+    if (!gemini.hasApiKey()) {
+      setShowKeyDialog(true);
+      return;
+    }
+
     setIsChecking(true);
     try {
         const translated = await gemini.translateText(text, targetLang);
@@ -155,7 +173,13 @@ const App: React.FC = () => {
           if (targetLang.toLowerCase() === 'tamil') handleCheckText(translated);
         }
     } catch (e: any) {
-        if (e.message?.includes('quota')) setShowKeyDialog(true);
+        console.error("Gemini Error:", e);
+        const errMsg = e.message || '';
+        if (errMsg.includes('quota') || errMsg.includes('API key') || errMsg.includes('key') || errMsg.includes('invalid') || errMsg.includes('missing')) {
+          setShowKeyDialog(true);
+        } else {
+          alert(`Translation Error: ${errMsg || 'An error occurred. Please check your API Key.'}`);
+        }
     } finally {
         setIsChecking(false);
     }

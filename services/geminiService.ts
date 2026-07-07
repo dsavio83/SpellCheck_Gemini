@@ -42,9 +42,29 @@ Produce a natural, culturally accurate translation. Maintain all formatting.
 `;
 
 export class GeminiService {
-  private getAI() {
+  getApiKey(): string {
     const storedKey = typeof window !== 'undefined' ? window.localStorage.getItem('spelltamil_api_key') : null;
-    const apiKey = storedKey || process.env.GEMINI_API_KEY || process.env.API_KEY || '';
+    if (storedKey && storedKey.trim() && storedKey !== 'undefined' && storedKey !== 'null' && storedKey.length > 10) {
+      return storedKey;
+    }
+    try {
+      const key = process.env.GEMINI_API_KEY || process.env.API_KEY || '';
+      if (key && key.trim() && key !== 'undefined' && key !== 'null' && key.length > 10) {
+        return key;
+      }
+    } catch (e) {
+      // Ignored
+    }
+    return '';
+  }
+
+  hasApiKey(): boolean {
+    const key = this.getApiKey();
+    return !!key && key.length > 10;
+  }
+
+  private getAI() {
+    const apiKey = this.getApiKey();
     return new GoogleGenAI({ 
       apiKey: apiKey,
       httpOptions: {
