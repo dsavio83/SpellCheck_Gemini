@@ -9,7 +9,8 @@ import {
   Layout,
   FileText,
   MoreVertical,
-  BookOpen
+  BookOpen,
+  Key
 } from 'lucide-react';
 import { ViewState, User, Draft } from '../types';
 
@@ -25,6 +26,7 @@ interface SidebarProps {
   onSelectDraft: (draft: Draft) => void;
   onNewDraft: () => void;
   onDeleteDraft: (id: string) => void;
+  onOpenKeyDialog: () => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ 
@@ -38,7 +40,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   activeDraftId,
   onSelectDraft,
   onNewDraft,
-  onDeleteDraft
+  onDeleteDraft,
+  onOpenKeyDialog
 }) => {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
 
@@ -135,6 +138,16 @@ const Sidebar: React.FC<SidebarProps> = ({
         >
           <Trash2 size={18} />
           <span className="hidden md:block">Trash Bin</span>
+        </button>
+
+        <button
+          onClick={onOpenKeyDialog}
+          className={`w-full flex items-center justify-center md:justify-start gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+            isDarkMode ? 'hover:bg-zinc-900 text-zinc-300' : 'hover:bg-gray-50 text-gray-500'
+          }`}
+        >
+          <Key size={18} />
+          <span className="hidden md:block">API Key Settings</span>
         </button>
 
         <button

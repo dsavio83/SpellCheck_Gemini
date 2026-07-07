@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { FileText, Trash2, Menu, Sparkles as SparklesIcon, X, BookOpen, Plus, Search, Eye, Key, ShieldCheck, AlertCircle } from 'lucide-react';
+import { FileText, Trash2, Menu, Sparkles as SparklesIcon, X, BookOpen, Plus, Search, Eye, EyeOff, Check, Key, ShieldCheck, AlertCircle } from 'lucide-react';
 import { User, ViewState, Draft, CorrectionSuggestion, WordGallery } from './types';
 import Sidebar from './components/Sidebar';
 import EditorArea from './components/EditorArea';
@@ -225,14 +225,40 @@ const App: React.FC = () => {
     if (window.innerWidth < 1280) setIsSuggestionsOpen(false);
   };
 
+  const [customKeyInput, setCustomKeyInput] = useState(() => {
+    return (typeof window !== 'undefined' && localStorage.getItem('spelltamil_api_key')) || '';
+  });
+  const [showKey, setShowKey] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
   const openKeySelector = async () => {
     try {
-        await window.aistudio.openSelectKey();
-        setShowKeyDialog(false);
-        // Retry logic would go here if needed
+        if (window.aistudio && typeof window.aistudio.openSelectKey === 'function') {
+          await window.aistudio.openSelectKey();
+          setShowKeyDialog(false);
+        } else {
+          alert("AI Studio helper is only available in the workspace. Please paste your Gemini API Key manually.");
+        }
     } catch (e) {
         console.error("Key selection failed");
     }
+  };
+
+  const handleSaveCustomKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem('spelltamil_api_key', customKeyInput.trim());
+    setSaveSuccess(true);
+    setTimeout(() => {
+      setSaveSuccess(false);
+      setShowKeyDialog(false);
+    }, 1500);
+  };
+
+  const handleClearCustomKey = () => {
+    localStorage.removeItem('spelltamil_api_key');
+    setCustomKeyInput('');
+    alert('API Key cleared. Reverted to default shared credentials.');
+    setShowKeyDialog(false);
   };
 
   if (!user) return <Auth onLogin={setUser} />;
@@ -243,17 +269,87 @@ const App: React.FC = () => {
       {/* Custom Key Dialog */}
       {showKeyDialog && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 backdrop-blur-md bg-black/40">
-              <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[2.5rem] shadow-2xl p-10 border border-zinc-100 dark:border-zinc-800 animate-in zoom-in duration-300">
-                <div className="w-16 h-16 bg-amber-500/10 rounded-2xl flex items-center justify-center mb-8 mx-auto">
-                    <Key size={32} className="text-amber-500" />
+              <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[2.5rem] shadow-2xl p-8 border border-zinc-100 dark:border-zinc-800 animate-in zoom-in duration-300 relative">
+                <button 
+                  onClick={() => setShowKeyDialog(false)}
+                  className="absolute top-6 right-6 p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors"
+                >
+                  <X size={20} />
+                </button>
+
+                <div className="w-16 h-16 bg-purple-500/10 rounded-2xl flex items-center justify-center mb-6 mx-auto">
+                    <Key size={32} className="text-purple-600 dark:text-purple-400" />
                 </div>
-                <h2 className="text-2xl font-black text-center mb-4">Quota Limit Reached</h2>
-                <p className="text-sm text-center opacity-50 mb-8 font-medium">To continue using advanced AI features without limits, please select your own API key from a paid GCP project.</p>
-                <div className="space-y-3">
-                    <button onClick={openKeySelector} className="w-full py-4 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 rounded-2xl font-black uppercase tracking-widest text-[11px] shadow-xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3">
-                        <ShieldCheck size={18} /> Select Custom Key
+                
+                <h2 className="text-2xl font-black text-center mb-2">Gemini API Key Settings</h2>
+                <p className="text-xs text-center opacity-50 mb-6 font-medium px-4">
+                  Configure your Gemini API key to ensure seamless functionality, higher rate limits, and compatibility when deployed to Vercel.
+                </p>
+
+                <form onSubmit={handleSaveCustomKey} className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest opacity-60">Your Gemini API Key</label>
+                    <div className="relative">
+                      <input
+                        type={showKey ? "text" : "password"}
+                        value={customKeyInput}
+                        onChange={(e) => setCustomKeyInput(e.target.value)}
+                        placeholder="AIzaSy..."
+                        className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowKey(!showKey)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                      >
+                        {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-2">
+                    {customKeyInput.trim() && (
+                      <button
+                        type="button"
+                        onClick={handleClearCustomKey}
+                        className="px-4 py-3 border border-red-200 dark:border-red-950 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl text-[11px] font-black uppercase tracking-widest transition-colors flex items-center justify-center font-bold"
+                        title="Clear Key"
+                      >
+                        Clear
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={saveSuccess}
+                      className="flex-1 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-black uppercase tracking-widest text-[11px] transition-colors shadow-lg shadow-purple-600/15 flex items-center justify-center gap-2"
+                    >
+                      {saveSuccess ? (
+                        <>
+                          <Check size={16} /> Key Saved!
+                        </>
+                      ) : (
+                        "Save API Key"
+                      )}
                     </button>
-                    <a href="https://ai.google.dev/gemini-api/docs/billing" target="_blank" className="block text-center text-[10px] font-black uppercase tracking-widest opacity-30 hover:opacity-100 transition-opacity">Billing Documentation</a>
+                  </div>
+                </form>
+
+                {typeof window !== 'undefined' && (window as any).aistudio && (
+                  <div className="mt-6 pt-6 border-t border-zinc-100 dark:border-zinc-800/80">
+                    <p className="text-[9px] font-black text-center uppercase tracking-wider opacity-40 mb-3">AI Studio Workspace Mode</p>
+                    <button 
+                      onClick={openKeySelector} 
+                      className="w-full py-3 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 rounded-xl font-bold text-xs transition-colors flex items-center justify-center gap-2"
+                    >
+                      <ShieldCheck size={16} className="text-green-500" /> Select Custom Key via Workspace
+                    </button>
+                  </div>
+                )}
+                
+                <div className="mt-4 text-center">
+                  <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="inline-block text-[10px] font-bold text-purple-600 hover:underline">
+                    Get a free API Key from Google AI Studio
+                  </a>
                 </div>
               </div>
           </div>
@@ -281,6 +377,7 @@ const App: React.FC = () => {
             const d = drafts.find(x => x.id === id);
             if (d) { setTrashDrafts([d, ...trashDrafts]); setDrafts(drafts.filter(x => x.id !== id)); if (activeDraft?.id === id) setActiveDraft(null); }
           }}
+          onOpenKeyDialog={() => setShowKeyDialog(true)}
         />
       </div>
 

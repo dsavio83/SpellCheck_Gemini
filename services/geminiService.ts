@@ -33,8 +33,10 @@ Produce a natural, culturally accurate translation. Maintain all formatting.
 
 export class GeminiService {
   private getAI() {
+    const storedKey = typeof window !== 'undefined' ? window.localStorage.getItem('spelltamil_api_key') : null;
+    const apiKey = storedKey || process.env.GEMINI_API_KEY || process.env.API_KEY || '';
     return new GoogleGenAI({ 
-      apiKey: process.env.GEMINI_API_KEY || process.env.API_KEY || '',
+      apiKey: apiKey,
       httpOptions: {
         headers: {
           'User-Agent': 'aistudio-build',
